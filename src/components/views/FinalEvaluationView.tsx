@@ -7,6 +7,7 @@ import {
   Award,
   ArrowRight,
   ArrowLeft,
+  Printer,
 } from 'lucide-react';
 import { buildRandomizedExam } from '../../data/evaluationBank';
 import { MODULES_DATA } from '../../data/modulesData';
@@ -17,6 +18,7 @@ interface FinalEvaluationViewProps {
   lastEvaluation: EvaluationAttempt | null;
   onSaveAttempt: (attempt: EvaluationAttempt) => void;
   onGoToModule: (id: MechanismId) => void;
+  onOpenProgress?: () => void;
 }
 
 export function FinalEvaluationView({
@@ -24,6 +26,7 @@ export function FinalEvaluationView({
   lastEvaluation,
   onSaveAttempt,
   onGoToModule,
+  onOpenProgress,
 }: FinalEvaluationViewProps) {
   const [phase, setPhase] = useState<'intro' | 'active' | 'results'>('intro');
   const [useTimer, setUseTimer] = useState<boolean>(true);
@@ -325,15 +328,25 @@ export function FinalEvaluationView({
               ? '¡Buen trabajo! Aprobaste la evaluación. Repasa los módulos recomendados abajo para alcanzar la excelencia.'
               : '¡No te desanimes! Usa el Laboratorio Virtual y los módulos indicados abajo para reforzar conceptos y vuelve a intentarlo.'}
         </p>
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={startExam}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0B6E3D] text-white text-sm font-bold hover:bg-[#074D2A] cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-bold hover:bg-slate-50 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             Repetir evaluación (nuevas preguntas)
           </button>
+          {onOpenProgress && (
+            <button
+              type="button"
+              onClick={onOpenProgress}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0B6E3D] text-white text-sm font-bold hover:bg-[#074D2A] cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              IMPRIMIR MIS RESULTADOS
+            </button>
+          )}
         </div>
       </div>
 

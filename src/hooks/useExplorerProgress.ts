@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { EvaluationAttempt, ExplorerProgress, MechanismId, StudentProfile } from '../types/app';
+import {
+  EvaluationAttempt,
+  EvaluationHistoryRecord,
+  ExplorerProgress,
+  GameActivityResult,
+  MechanismId,
+  StudentProfile,
+} from '../types/app';
 
 const STORAGE_KEY = 'casd_exploradores_mecanismos_v1';
 
@@ -14,22 +21,90 @@ const INITIAL_PROGRESS: ExplorerProgress = {
   earnedBadges: [],
   lastEvaluation: null,
   bestEvaluationPercentage: 0,
+  evaluationHistory: [],
+  teacherObservation: '',
+  gameActivityResults: [],
+  gameCompletedMissions: [],
+  gameCompletedConstructions: [],
+  gameCompletedMinigames: [],
+  gameEarnedBadges: [],
 };
+
+export function calculateAcademicGrade(percentage: number): number {
+  const clamped = Math.max(0, Math.min(100, percentage));
+  return Number((1 + (clamped / 100) * 4).toFixed(1));
+}
+
+function getTodayDateInput(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function readInitialState(): ExplorerProgress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<ExplorerProgress>;
+
+    let profile = parsed.profile ?? null;
+    if (profile && !profile.enrolledDate) {
+      profile = {
+        ...profile,
+        enrolledDate: profile.startedAt ? profile.startedAt.slice(0, 10) : getTodayDateInput(),
+      };
+    }
+
+    let evaluationHistory = Array.isArray(parsed.evaluationHistory)
+      ? parsed.evaluationHistory
+      : [];
+
+    // Migrate legacy single lastEvaluation into evaluationHistory if history is empty
+    if (evaluationHistory.length === 0 && parsed.lastEvaluation) {
+      const legacy = parsed.lastEvaluation;
+      evaluationHistory = [
+        {
+          id: `eval-legacy-${legacy.date}`,
+          name: 'Evaluación Final Integrada',
+          type: 'final',
+          date: legacy.date,
+          totalQuestions: legacy.total,
+          correctAnswers: legacy.score,
+          incorrectAnswers: Math.max(0, legacy.total - legacy.score),
+          gradeScore: calculateAcademicGrade(legacy.percentage),
+          percentage: legacy.percentage,
+          moduleBreakdown: legacy.moduleBreakdown,
+        },
+      ];
+    }
+
     return {
       ...INITIAL_PROGRESS,
       ...parsed,
+      profile,
       completedModules: Array.isArray(parsed.completedModules) ? parsed.completedModules : [],
       completedPractice: Array.isArray(parsed.completedPractice) ? parsed.completedPractice : [],
       completedExperiments: Array.isArray(parsed.completedExperiments) ? parsed.completedExperiments : [],
       completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : [],
       playedGames: Array.isArray(parsed.playedGames) ? parsed.playedGames : [],
       earnedBadges: Array.isArray(parsed.earnedBadges) ? parsed.earnedBadges : [],
+      evaluationHistory,
+      teacherObservation: typeof parsed.teacherObservation === 'string' ? parsed.teacherObservation : '',
+      gameActivityResults: Array.isArray(parsed.gameActivityResults)
+        ? parsed.gameActivityResults
+        : [],
+      gameCompletedMissions: Array.isArray(parsed.gameCompletedMissions)
+        ? parsed.gameCompletedMissions
+        : [],
+      gameCompletedConstructions: Array.isArray(parsed.gameCompletedConstructions)
+        ? parsed.gameCompletedConstructions
+        : [],
+      gameCompletedMinigames: Array.isArray(parsed.gameCompletedMinigames)
+        ? parsed.gameCompletedMinigames
+        : [],
+      gameEarnedBadges: Array.isArray(parsed.gameEarnedBadges) ? parsed.gameEarnedBadges : [],
     };
   } catch {
     return INITIAL_PROGRESS;
@@ -47,16 +122,27 @@ export function useExplorerProgress() {
     }
   }, [progress]);
 
-  const setProfile = useCallback((name: string, grade: string) => {
+  const setProfile = useCallback((name: string, grade: string, enrolledDate?: string) => {
     const cleanName = name.trim();
-    const profile: StudentProfile = {
-      name: cleanName || 'Explorador CASD',
-      grade,
-      startedAt: new Date().toISOString(),
-    };
+    const today = getTodayDateInput();
+    setProgress((prev) => {
+      const profile: StudentProfile = {
+        name: cleanName || 'Explorador CASD',
+        grade,
+        enrolledDate: enrolledDate || prev.profile?.enrolledDate || today,
+        startedAt: prev.profile?.startedAt || new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        profile,
+      };
+    });
+  }, []);
+
+  const setTeacherObservation = useCallback((observation: string) => {
     setProgress((prev) => ({
       ...prev,
-      profile,
+      teacherObservation: observation,
     }));
   }, []);
 
@@ -87,6 +173,41 @@ export function useExplorerProgress() {
       };
     });
   }, []);
+
+  const recordAssessmentResult = useCallback(
+    (entry: {
+      name: string;
+      type: 'final' | 'modulo' | 'reto';
+      moduleId?: MechanismId;
+      totalQuestions: number;
+      correctAnswers: number;
+      moduleBreakdown?: Record<MechanismId, { correct: number; total: number }>;
+    }) => {
+      const percentage =
+        entry.totalQuestions > 0
+          ? Math.round((entry.correctAnswers / entry.totalQuestions) * 100)
+          : 0;
+      const record: EvaluationHistoryRecord = {
+        id: `eval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: entry.name,
+        type: entry.type,
+        moduleId: entry.moduleId,
+        date: new Date().toISOString(),
+        totalQuestions: entry.totalQuestions,
+        correctAnswers: entry.correctAnswers,
+        incorrectAnswers: Math.max(0, entry.totalQuestions - entry.correctAnswers),
+        gradeScore: calculateAcademicGrade(percentage),
+        percentage,
+        moduleBreakdown: entry.moduleBreakdown,
+      };
+
+      setProgress((prev) => ({
+        ...prev,
+        evaluationHistory: [record, ...prev.evaluationHistory],
+      }));
+    },
+    []
+  );
 
   const completeExperiment = useCallback((experimentId: string, badgeId: string) => {
     setProgress((prev) => {
@@ -141,6 +262,19 @@ export function useExplorerProgress() {
   }, []);
 
   const recordEvaluation = useCallback((attempt: EvaluationAttempt) => {
+    const historyRecord: EvaluationHistoryRecord = {
+      id: `eval-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: 'Evaluación Final Integrada',
+      type: 'final',
+      date: attempt.date,
+      totalQuestions: attempt.total,
+      correctAnswers: attempt.score,
+      incorrectAnswers: Math.max(0, attempt.total - attempt.score),
+      gradeScore: calculateAcademicGrade(attempt.percentage),
+      percentage: attempt.percentage,
+      moduleBreakdown: attempt.moduleBreakdown,
+    };
+
     setProgress((prev) => {
       const nextBadges = [...prev.earnedBadges];
       if (attempt.percentage >= 80 && !nextBadges.includes('badge-evaluacion-excelencia')) {
@@ -159,9 +293,76 @@ export function useExplorerProgress() {
         lastEvaluation: attempt,
         bestEvaluationPercentage: Math.max(prev.bestEvaluationPercentage, attempt.percentage),
         earnedBadges: nextBadges,
+        evaluationHistory: [historyRecord, ...prev.evaluationHistory],
       };
     });
   }, []);
+
+  const recordGameActivityResult = useCallback(
+    (entry: {
+      activityKey: string;
+      name: string;
+      kind: 'mision' | 'construccion' | 'minijuego';
+      topic: string;
+      totalQuestions: number;
+      correctAnswers: number;
+      incorrectAnswers?: number;
+      xpEarned: number;
+      badgeIds?: string[];
+    }) => {
+      const scorePercent =
+        entry.totalQuestions > 0
+          ? Math.round((entry.correctAnswers / entry.totalQuestions) * 100)
+          : 100;
+      const incorrect =
+        entry.incorrectAnswers ?? Math.max(0, entry.totalQuestions - entry.correctAnswers);
+      const record: GameActivityResult = {
+        id: `game-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: entry.name,
+        kind: entry.kind,
+        topic: entry.topic,
+        date: new Date().toISOString(),
+        totalQuestions: entry.totalQuestions,
+        correctAnswers: entry.correctAnswers,
+        incorrectAnswers: incorrect,
+        scorePercent,
+        gradeScore: calculateAcademicGrade(scorePercent),
+        xpEarned: entry.xpEarned,
+      };
+
+      setProgress((prev) => {
+        const nextMissions =
+          entry.kind === 'mision' && !prev.gameCompletedMissions.includes(entry.activityKey)
+            ? [...prev.gameCompletedMissions, entry.activityKey]
+            : prev.gameCompletedMissions;
+        const nextConstructions =
+          entry.kind === 'construccion' &&
+          !prev.gameCompletedConstructions.includes(entry.activityKey)
+            ? [...prev.gameCompletedConstructions, entry.activityKey]
+            : prev.gameCompletedConstructions;
+        const nextMinigames =
+          entry.kind === 'minijuego' && !prev.gameCompletedMinigames.includes(entry.activityKey)
+            ? [...prev.gameCompletedMinigames, entry.activityKey]
+            : prev.gameCompletedMinigames;
+
+        const nextGameBadges = [...prev.gameEarnedBadges];
+        (entry.badgeIds ?? []).forEach((b) => {
+          if (!nextGameBadges.includes(b)) nextGameBadges.push(b);
+        });
+
+        return {
+          ...prev,
+          xp: prev.xp + Math.round(entry.xpEarned / 2),
+          gameActivityResults: [record, ...prev.gameActivityResults],
+          gameCompletedMissions: nextMissions,
+          gameCompletedConstructions: nextConstructions,
+          gameCompletedMinigames: nextMinigames,
+          gameEarnedBadges: nextGameBadges,
+        };
+      });
+    },
+    []
+  );
 
   const resetAllProgress = useCallback(() => {
     try {
@@ -186,8 +387,11 @@ export function useExplorerProgress() {
     progress,
     overallCompletionPercent,
     setProfile,
+    setTeacherObservation,
     completePractice,
     completeModule,
+    recordAssessmentResult,
+    recordGameActivityResult,
     completeExperiment,
     completeChallengeLevel,
     recordGameWin,

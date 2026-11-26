@@ -28,6 +28,13 @@ interface ModuleViewProps {
   onSelectModule: (id: MechanismId) => void;
   onCompletePractice: (id: MechanismId) => void;
   onCompleteModule: (id: MechanismId) => void;
+  onRecordQuizResult: (entry: {
+    name: string;
+    type: 'modulo';
+    moduleId: MechanismId;
+    totalQuestions: number;
+    correctAnswers: number;
+  }) => void;
   onBackHome: () => void;
 }
 
@@ -47,6 +54,7 @@ export function ModuleView({
   onSelectModule,
   onCompletePractice,
   onCompleteModule,
+  onRecordQuizResult,
   onBackHome,
 }: ModuleViewProps) {
   const [step, setStep] = useState<LearningStep>(1);
@@ -106,6 +114,13 @@ export function ModuleView({
 
   const handleSubmitQuiz = () => {
     setQuizSubmitted(true);
+    onRecordQuizResult({
+      name: `Módulo ${mod.number}: ${mod.shortTitle}`,
+      type: 'modulo',
+      moduleId: mod.id,
+      totalQuestions: mod.quiz.length,
+      correctAnswers: quizCorrectCount,
+    });
     if (quizCorrectCount >= 2) {
       onCompleteModule(mod.id);
     }

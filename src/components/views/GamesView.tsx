@@ -21,6 +21,7 @@ type GameTab = 'adivina' | 'parejas' | 'que-es' | 'construye' | 'verdadero-falso
 interface GamesViewProps {
   playedGames: string[];
   onRecordGameWin: (gameId: string, xpBonus?: number) => void;
+  onOpenVideojuego?: () => void;
 }
 
 const GAME_TABS: { id: GameTab; label: string; desc: string }[] = [
@@ -31,7 +32,7 @@ const GAME_TABS: { id: GameTab; label: string; desc: string }[] = [
   { id: 'verdadero-falso', label: 'Verdadero o falso', desc: 'Responde afirmaciones rápidas' },
 ];
 
-export function GamesView({ playedGames, onRecordGameWin }: GamesViewProps) {
+export function GamesView({ playedGames, onRecordGameWin, onOpenVideojuego }: GamesViewProps) {
   const [activeGame, setActiveGame] = useState<GameTab>('adivina');
 
   // 1. Adivina el mecanismo state
@@ -118,6 +119,28 @@ export function GamesView({ playedGames, onRecordGameWin }: GamesViewProps) {
             Juegos completados: {playedGames.length}/5
           </span>
         </div>
+
+        {onOpenVideojuego && (
+          <div className="mb-5 bg-[#074D2A] text-white rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-[#FDE047]">Nuevo · Videojuego 2D Pixel Art</p>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#FDFCE6]">
+                Mechanic Valley: La Aventura de los Mecanismos
+              </h2>
+              <p className="text-xs text-emerald-100 mt-0.5">
+                Explora el pueblo completo, entra a edificios, habla con los personajes y recoge mecanismos.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenVideojuego}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              Entrar al Videojuego 2D
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {GAME_TABS.map((tab) => {

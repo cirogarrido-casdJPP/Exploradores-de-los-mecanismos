@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Award,
   UserCog,
+  Printer,
 } from 'lucide-react';
 import { AppSection, ExplorerProgress, MechanismId } from '../../types/app';
 import { MODULES_DATA } from '../../data/modulesData';
@@ -62,19 +63,27 @@ export function DashboardHub({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="bg-[#FDFCE6] border border-[#0B6E3D]/20 rounded-xl px-4 py-3 min-w-[140px]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="bg-[#FDFCE6] border border-[#0B6E3D]/20 rounded-xl px-4 py-3 min-w-[130px]">
               <span className="text-xs text-slate-600 block">Puntos totales</span>
               <span className="font-mono tabular-nums text-xl font-bold text-[#0B6E3D]">
                 {progress.xp} XP
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 min-w-[140px]">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 min-w-[130px]">
               <span className="text-xs text-slate-500 block">Insignias ganadas</span>
               <span className="font-mono tabular-nums text-xl font-bold text-[#D97706]">
                 {progress.earnedBadges.length} / {BADGES.length}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('mi-progreso')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B6E3D] text-white text-xs font-bold hover:bg-[#074D2A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Printer className="w-4 h-4" />
+              Mi progreso / Imprimir
+            </button>
             <button
               type="button"
               onClick={onEditProfile}
@@ -106,6 +115,34 @@ export function DashboardHub({
             <span>Retos superados: {progress.completedChallenges.length}/4</span>
             <span>Mejor evaluación: {progress.bestEvaluationPercentage}%</span>
           </div>
+        </div>
+      </section>
+
+      {/* Featured 2D Educational Game: Mechanic Valley */}
+      <section className="bg-[#074D2A] text-white border border-[#0B6E3D] rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <p className="text-xs font-bold text-[#FDE047] tracking-wide">
+            Videojuego Educativo 2D · Mundo Explorable Top-Down
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#FDFCE6]">
+            MECHANIC VALLEY: LA AVENTURA DE LOS MECANISMOS
+          </h2>
+          <p className="text-sm text-emerald-100 leading-relaxed">
+            Personaliza tu explorador en pixel art, recorre las 8 zonas del valle, entra a talleres,
+            minas y fábricas, conversa con los habitantes y recolecta piezas mecánicas reales.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('videojuego')}
+            className="inline-flex items-center gap-2.5 px-6 py-4 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-display font-extrabold text-sm sm:text-base shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Gamepad2 className="w-5 h-5" />
+            <span>¡Jugar Mechanic Valley!</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       </section>
 

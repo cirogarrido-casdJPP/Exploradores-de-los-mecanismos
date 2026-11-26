@@ -85,3 +85,34 @@ input[type="range"].casd-slider::-moz-range-thumb {
     scroll-behavior: auto !important;
   }
 }
+
+@page {
+  size: letter portrait;
+  margin: 14mm;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

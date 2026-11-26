@@ -6,11 +6,18 @@ import { MechanismIllustration } from '../common/MechanismIllustration';
 interface ChallengesViewProps {
   completedChallenges: number[];
   onCompleteChallenge: (levelId: number, xpReward: number, medalId: string) => void;
+  onRecordChallengeResult: (entry: {
+    name: string;
+    type: 'reto';
+    totalQuestions: number;
+    correctAnswers: number;
+  }) => void;
 }
 
 export function ChallengesView({
   completedChallenges,
   onCompleteChallenge,
+  onRecordChallengeResult,
 }: ChallengesViewProps) {
   const [selectedLevelId, setSelectedLevelId] = useState<number>(1);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
@@ -48,6 +55,12 @@ export function ChallengesView({
       setQuestionIndex((i) => i + 1);
       setSelectedOption(null);
     } else {
+      onRecordChallengeResult({
+        name: `Reto Nivel ${level.id}: ${level.rankName}`,
+        type: 'reto',
+        totalQuestions: level.questions.length,
+        correctAnswers: correctCount,
+      });
       const passed = correctCount >= 3;
       if (passed) {
         onCompleteChallenge(level.id, level.xpReward, level.medalId);

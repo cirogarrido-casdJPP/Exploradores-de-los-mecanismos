@@ -8,7 +8,7 @@ interface WelcomeScreenProps {
   existingProfile: StudentProfile | null;
   completedCount: number;
   xp: number;
-  onStart: (name: string, grade: string) => void;
+  onStart: (name: string, grade: string, enrolledDate: string) => void;
 }
 
 const GRADES = [
@@ -20,6 +20,14 @@ const GRADES = [
   '11° (Undécimo)',
 ];
 
+function getTodayLocalDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function WelcomeScreen({
   existingProfile,
   completedCount,
@@ -28,16 +36,19 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const [name, setName] = useState(existingProfile?.name ?? '');
   const [grade, setGrade] = useState(existingProfile?.grade ?? '8° (Octavo)');
+  const [enrolledDate, setEnrolledDate] = useState(
+    existingProfile?.enrolledDate ?? getTodayLocalDate()
+  );
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
-      setErrorMsg('Por favor escribe tu nombre completo o primer nombre para continuar.');
+      setErrorMsg('Por favor escribe tu nombre completo para continuar.');
       return;
     }
     setErrorMsg('');
-    onStart(name.trim(), grade);
+    onStart(name.trim(), grade, enrolledDate || getTodayLocalDate());
   };
 
   return (
@@ -107,27 +118,27 @@ export function WelcomeScreen({
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="student-name" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nombre completo
+                  </label>
+                  <input
+                    id="student-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="Ej. Sofía Martínez Pérez"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0B6E3D] focus:ring-2 focus:ring-[#0B6E3D]/20"
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="student-name" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Tu nombre
-                    </label>
-                    <input
-                      id="student-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => {
-                        setName(e.target.value);
-                        if (errorMsg) setErrorMsg('');
-                      }}
-                      placeholder="Ej. Sofía Martínez"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0B6E3D] focus:ring-2 focus:ring-[#0B6E3D]/20"
-                    />
-                  </div>
-
-                  <div>
                     <label htmlFor="student-grade" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Selecciona tu grado
+                      Grado
                     </label>
                     <select
                       id="student-grade"
@@ -141,6 +152,19 @@ export function WelcomeScreen({
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="student-date" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Fecha de ingreso
+                    </label>
+                    <input
+                      id="student-date"
+                      type="date"
+                      value={enrolledDate}
+                      onChange={(e) => setEnrolledDate(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#0B6E3D] focus:ring-2 focus:ring-[#0B6E3D]/20"
+                    />
                   </div>
                 </div>
 

@@ -5,7 +5,9 @@ export type AppSection =
   | 'laboratorio'
   | 'retos'
   | 'juegos'
-  | 'evaluacion';
+  | 'mi-progreso'
+  | 'evaluacion'
+  | 'videojuego';
 
 export type MechanismId =
   | 'introduccion'
@@ -20,6 +22,7 @@ export type MechanismId =
 export interface StudentProfile {
   name: string;
   grade: string;
+  enrolledDate: string;
   startedAt: string;
 }
 
@@ -120,6 +123,34 @@ export interface EvaluationAttempt {
   moduleBreakdown: Record<MechanismId, { correct: number; total: number }>;
 }
 
+export interface EvaluationHistoryRecord {
+  id: string;
+  name: string;
+  type: 'final' | 'modulo' | 'reto';
+  moduleId?: MechanismId;
+  date: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  gradeScore: number; // Escala 1.0 a 5.0
+  percentage: number;
+  moduleBreakdown?: Record<MechanismId, { correct: number; total: number }>;
+}
+
+export interface GameActivityResult {
+  id: string;
+  name: string;
+  kind: 'mision' | 'construccion' | 'minijuego';
+  topic: string;
+  date: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  scorePercent: number;
+  gradeScore: number; // Escala 1.0 a 5.0
+  xpEarned: number;
+}
+
 export interface ExplorerProgress {
   profile: StudentProfile | null;
   xp: number;
@@ -131,4 +162,11 @@ export interface ExplorerProgress {
   earnedBadges: string[];
   lastEvaluation: EvaluationAttempt | null;
   bestEvaluationPercentage: number;
+  evaluationHistory: EvaluationHistoryRecord[];
+  teacherObservation?: string;
+  gameActivityResults: GameActivityResult[];
+  gameCompletedMissions: string[];
+  gameCompletedConstructions: string[];
+  gameCompletedMinigames: string[];
+  gameEarnedBadges: string[];
 }

@@ -9,11 +9,11 @@ interface TopNavProps {
 }
 
 const NAV_LINKS: { id: AppSection; label: string }[] = [
-  { id: 'panel', label: 'Inicio' },
   { id: 'modulos', label: 'Módulos' },
   { id: 'laboratorio', label: 'Laboratorio' },
   { id: 'retos', label: 'Retos' },
   { id: 'juegos', label: 'Juegos' },
+  { id: 'mi-progreso', label: 'Mi progreso' },
 ];
 
 export function TopNav({ activeSection, onNavigate }: TopNavProps) {
@@ -25,7 +25,7 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+    <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Official CASD Logo + Single-line Brand Wordmark */}
         <button
@@ -90,7 +90,11 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
       {/* Mobile Dropdown */}
       {mobileOpen && (
         <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1">
-          {NAV_LINKS.map((link) => {
+          {[
+            { id: 'panel' as AppSection, label: 'Inicio' },
+            { id: 'videojuego' as AppSection, label: 'Mechanic Valley (2D)' },
+            ...NAV_LINKS,
+          ].map((link) => {
             const isActive = activeSection === link.id;
             return (
               <button

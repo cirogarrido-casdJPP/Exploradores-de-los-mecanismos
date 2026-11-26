@@ -9,14 +9,19 @@ import { VirtualLabView } from './components/views/VirtualLabView';
 import { ChallengesView } from './components/views/ChallengesView';
 import { GamesView } from './components/views/GamesView';
 import { FinalEvaluationView } from './components/views/FinalEvaluationView';
+import { MyProgressView } from './components/views/MyProgressView';
+import { MechanicValleyView } from './components/views/MechanicValleyView';
 
 export default function App() {
   const {
     progress,
     overallCompletionPercent,
     setProfile,
+    setTeacherObservation,
     completePractice,
     completeModule,
+    recordAssessmentResult,
+    recordGameActivityResult,
     completeExperiment,
     completeChallengeLevel,
     recordGameWin,
@@ -29,8 +34,8 @@ export default function App() {
   );
   const [activeModuleId, setActiveModuleId] = useState<MechanismId>('introduccion');
 
-  const handleStartFromWelcome = (name: string, grade: string) => {
-    setProfile(name, grade);
+  const handleStartFromWelcome = (name: string, grade: string, enrolledDate: string) => {
+    setProfile(name, grade, enrolledDate);
     setSection('panel');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -57,6 +62,16 @@ export default function App() {
     );
   }
 
+  if (section === 'videojuego') {
+    return (
+      <MechanicValleyView
+        studentName={progress.profile?.name ?? 'Explorador CASD'}
+        onExitGame={() => handleNavigate('panel')}
+        onRecordGameActivity={recordGameActivityResult}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F7FAF8] flex flex-col">
       <TopNav activeSection={section} onNavigate={handleNavigate} />
@@ -79,6 +94,7 @@ export default function App() {
             onSelectModule={setActiveModuleId}
             onCompletePractice={completePractice}
             onCompleteModule={completeModule}
+            onRecordQuizResult={recordAssessmentResult}
             onBackHome={() => handleNavigate('panel')}
           />
         )}
@@ -94,6 +110,7 @@ export default function App() {
           <ChallengesView
             completedChallenges={progress.completedChallenges}
             onCompleteChallenge={completeChallengeLevel}
+            onRecordChallengeResult={recordAssessmentResult}
           />
         )}
 
@@ -101,6 +118,7 @@ export default function App() {
           <GamesView
             playedGames={progress.playedGames}
             onRecordGameWin={recordGameWin}
+            onOpenVideojuego={() => handleNavigate('videojuego')}
           />
         )}
 
@@ -110,11 +128,23 @@ export default function App() {
             lastEvaluation={progress.lastEvaluation}
             onSaveAttempt={recordEvaluation}
             onGoToModule={handleSelectModule}
+            onOpenProgress={() => handleNavigate('mi-progreso')}
+          />
+        )}
+
+        {section === 'mi-progreso' && (
+          <MyProgressView
+            progress={progress}
+            overallCompletionPercent={overallCompletionPercent}
+            onUpdateProfile={setProfile}
+            onSaveObservation={setTeacherObservation}
+            onNavigate={handleNavigate}
+            onSelectModule={handleSelectModule}
           />
         )}
       </main>
 
-      <footer className="bg-white border-t border-slate-200 mt-12 py-5 px-4 sm:px-6">
+      <footer className="no-print bg-white border-t border-slate-200 mt-12 py-5 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2.5">
             <img
