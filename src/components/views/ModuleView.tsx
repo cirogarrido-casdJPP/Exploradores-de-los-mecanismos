@@ -11,7 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MODULES_DATA } from '../../data/modulesData';
-import { MechanismId } from '../../types/app';
+import { MechanismId, QuestionAnswerDetail } from '../../types/app';
 import { MechanismIllustration } from '../common/MechanismIllustration';
 import { IntroMachineSim } from '../simulations/IntroMachineSim';
 import { LeverSim } from '../simulations/LeverSim';
@@ -34,6 +34,7 @@ interface ModuleViewProps {
     moduleId: MechanismId;
     totalQuestions: number;
     correctAnswers: number;
+    questionDetails?: QuestionAnswerDetail[];
   }) => void;
   onBackHome: () => void;
 }
@@ -114,12 +115,24 @@ export function ModuleView({
 
   const handleSubmitQuiz = () => {
     setQuizSubmitted(true);
+    const questionDetails: QuestionAnswerDetail[] = mod.quiz.map((q) => {
+      const picked = quizAnswers[q.id];
+      return {
+        questionId: q.id,
+        prompt: q.prompt,
+        topic: mod.shortTitle,
+        selectedText: picked !== undefined && q.options[picked] ? q.options[picked] : 'Sin responder',
+        correctText: q.options[q.correctIndex],
+        isCorrect: picked === q.correctIndex,
+      };
+    });
     onRecordQuizResult({
       name: `Módulo ${mod.number}: ${mod.shortTitle}`,
       type: 'modulo',
       moduleId: mod.id,
       totalQuestions: mod.quiz.length,
       correctAnswers: quizCorrectCount,
+      questionDetails,
     });
     if (quizCorrectCount >= 2) {
       onCompleteModule(mod.id);

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { AppSection } from '../../types/app';
 import { APP_ASSETS } from '../../data/assets';
 
 interface TopNavProps {
   activeSection: AppSection;
+  studentName?: string;
+  studentCode?: string;
   onNavigate: (section: AppSection) => void;
+  onLogout: () => void;
 }
 
 const NAV_LINKS: { id: AppSection; label: string }[] = [
@@ -13,10 +16,17 @@ const NAV_LINKS: { id: AppSection; label: string }[] = [
   { id: 'laboratorio', label: 'Laboratorio' },
   { id: 'retos', label: 'Retos' },
   { id: 'juegos', label: 'Juegos' },
+  { id: 'videojuego', label: 'Mechanic Valley' },
   { id: 'mi-progreso', label: 'Mi progreso' },
 ];
 
-export function TopNav({ activeSection, onNavigate }: TopNavProps) {
+export function TopNav({
+  activeSection,
+  studentName,
+  studentCode,
+  onNavigate,
+  onLogout,
+}: TopNavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNav = (section: AppSection) => {
@@ -26,12 +36,12 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
 
   return (
     <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Official CASD Logo + Single-line Brand Wordmark */}
         <button
           type="button"
           onClick={() => handleNav('panel')}
-          className="inline-flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-[#0B6E3D] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#074D2A] transition-colors"
+          className="inline-flex items-center gap-2.5 font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0B6E3D] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#074D2A] transition-colors"
         >
           <img
             src={APP_ASSETS.casdEmblem}
@@ -41,8 +51,8 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
           <span>Exploradores CASD</span>
         </button>
 
-        {/* Zone 2: 5 concise single-line text nav links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600" aria-label="Navegación principal">
+        {/* Zone 2: Concise single-line student nav links */}
+        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600" aria-label="Navegación estudiantil">
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.id;
             return (
@@ -62,12 +72,23 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action + mobile menu button */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Student indicator + Primary Assessment Action + Logout */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {studentName && (
+            <div className="hidden xl:flex flex-col items-end leading-tight mr-1">
+              <span className="text-xs font-bold text-slate-800 max-w-[140px] truncate">
+                {studentName}
+              </span>
+              {studentCode && (
+                <span className="text-[11px] font-mono text-[#0B6E3D]">{studentCode}</span>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => handleNav('evaluacion')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSection === 'evaluacion'
                 ? 'bg-[#074D2A] text-[#FDFCE6]'
                 : 'bg-[#0B6E3D] text-white hover:bg-[#074D2A]'
@@ -78,8 +99,18 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
 
           <button
             type="button"
+            onClick={onLogout}
+            title="Cerrar sesión estudiantil"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Salir</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setMobileOpen((o) => !o)}
-            className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
             aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -89,12 +120,8 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
 
       {/* Mobile Dropdown */}
       {mobileOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1">
-          {[
-            { id: 'panel' as AppSection, label: 'Inicio' },
-            { id: 'videojuego' as AppSection, label: 'Mechanic Valley (2D)' },
-            ...NAV_LINKS,
-          ].map((link) => {
+        <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1">
+          {[{ id: 'panel' as AppSection, label: 'Mi panel personal' }, ...NAV_LINKS].map((link) => {
             const isActive = activeSection === link.id;
             return (
               <button
@@ -111,6 +138,17 @@ export function TopNav({ activeSection, onNavigate }: TopNavProps) {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              onLogout();
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-[#DC2626] hover:bg-red-50 flex items-center gap-2 cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            Cerrar sesión
+          </button>
         </div>
       )}
     </header>

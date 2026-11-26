@@ -25,22 +25,18 @@ import { SafeImage } from '../common/SafeImage';
 interface MyProgressViewProps {
   progress: ExplorerProgress;
   overallCompletionPercent: number;
-  onUpdateProfile: (name: string, grade: string, enrolledDate: string) => void;
-  onSaveObservation: (note: string) => void;
+  onUpdateProfile: (name: string, grade: string, enrolledDate?: string, group?: string) => void;
+  onSaveObservation?: (note: string) => void;
+  readOnlyObservation?: boolean;
   onNavigate: (section: AppSection) => void;
   onSelectModule: (id: MechanismId) => void;
 }
 
 type PrintMode = 'full' | 'history';
 
-const GRADES = [
-  '6° (Sexto)',
-  '7° (Séptimo)',
-  '8° (Octavo)',
-  '9° (Noveno)',
-  '10° (Décimo)',
-  '11° (Undécimo)',
-];
+const GRADES = ['8° (Octavo)'];
+
+const GROUPS = ['1', '2', '3', '4', '5', '6', '7'];
 
 function formatDateTimeEs(iso: string): string {
   try {
@@ -82,12 +78,14 @@ export function MyProgressView({
   overallCompletionPercent,
   onUpdateProfile,
   onSaveObservation,
+  readOnlyObservation = true,
   onNavigate,
   onSelectModule,
 }: MyProgressViewProps) {
   const [editingProfile, setEditingProfile] = useState(false);
   const [nameInput, setNameInput] = useState(progress.profile?.name ?? '');
   const [gradeInput, setGradeInput] = useState(progress.profile?.grade ?? '8° (Octavo)');
+  const [groupInput, setGroupInput] = useState(progress.profile?.group ?? '1');
   const [dateInput, setDateInput] = useState(
     progress.profile?.enrolledDate ?? new Date().toISOString().slice(0, 10)
   );
@@ -100,6 +98,8 @@ export function MyProgressView({
 
   const studentName = progress.profile?.name ?? 'Explorador CASD';
   const studentGrade = progress.profile?.grade ?? 'Sin asignar';
+  const studentGroup = progress.profile?.group ?? '1';
+  const studentCode = progress.profile?.studentCode ?? '—';
   const enrolledDate = progress.profile?.enrolledDate ?? new Date().toISOString().slice(0, 10);
   const rank = getStudentRank(progress.xp);
   const history = progress.evaluationHistory ?? [];
@@ -208,11 +208,12 @@ export function MyProgressView({
       return;
     }
     setProfileError('');
-    onUpdateProfile(nameInput.trim(), gradeInput, dateInput);
+    onUpdateProfile(nameInput.trim(), gradeInput, dateInput, groupInput);
     setEditingProfile(false);
   };
 
   const handleSaveObs = () => {
+    if (!onSaveObservation || readOnlyObservation) return;
     onSaveObservation(observationDraft.trim());
     setObservationSaved(true);
     setTimeout(() => setObservationSaved(false), 2000);
@@ -257,8 +258,14 @@ export function MyProgressView({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
                   <span className="inline-flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-[#0B6E3D]" />
-                    Grado: <strong className="text-slate-800">{studentGrade}</strong>
+                    Grado: <strong className="text-slate-800">{studentGrade}</strong> · Grupo:{' '}
+                    <strong className="text-slate-800">{studentGroup}</strong>
                   </span>
+                  {studentCode !== '—' && (
+                    <span className="font-mono text-xs text-[#0B6E3D] font-bold">
+                      Código: {studentCode}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-[#0B6E3D]" />
                     Fecha de ingreso:{' '}
@@ -274,6 +281,7 @@ export function MyProgressView({
                 onClick={() => {
                   setNameInput(progress.profile?.name ?? '');
                   setGradeInput(progress.profile?.grade ?? '8° (Octavo)');
+                  setGroupInput(progress.profile?.group ?? '1');
                   setDateInput(enrolledDate);
                   setEditingProfile((v) => !v);
                 }}
@@ -342,16 +350,21 @@ export function MyProgressView({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-date" className="block text-xs font-bold text-slate-700 mb-1">
-                    Fecha de ingreso
+                  <label htmlFor="edit-group" className="block text-xs font-bold text-slate-700 mb-1">
+                    Grupo
                   </label>
-                  <input
-                    id="edit-date"
-                    type="date"
-                    value={dateInput}
-                    onChange={(e) => setDateInput(e.target.value)}
+                  <select
+                    id="edit-group"
+                    value={groupInput}
+                    onChange={(e) => setGroupInput(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-[#0B6E3D]"
-                  />
+                  >
+                    {GROUPS.map((grp) => (
+                      <option key={grp} value={grp}>
+                        Grupo {grp}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               {profileError && <p className="text-xs font-semibold text-[#DC2626]">{profileError}</p>}
@@ -836,34 +849,52 @@ export function MyProgressView({
           )}
         </section>
 
-        {/* Teacher Observation Editor + Complete Badges Showcase */}
+        {/* Teacher Observation (Read-Only for Student) + Complete Badges Showcase */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
             <h2 className="text-base font-bold text-slate-900">Observaciones del docente</h2>
-            <p className="text-xs text-slate-500">
-              Opcional: escribe aquí una anotación antes de imprimir o deja el espacio en blanco para
-              llenarlo a mano en el informe impreso.
-            </p>
-            <textarea
-              rows={4}
-              value={observationDraft}
-              onChange={(e) => setObservationDraft(e.target.value)}
-              placeholder="Ej. Excelente participación en el laboratorio de palancas y engranajes..."
-              className="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#0B6E3D]"
-            />
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-emerald-700 font-semibold">
-                {observationSaved ? 'Observación guardada' : ''}
-              </span>
-              <button
-                type="button"
-                onClick={handleSaveObs}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B6E3D] text-white text-xs font-bold hover:bg-[#074D2A] cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                Guardar observación
-              </button>
-            </div>
+            {readOnlyObservation ? (
+              <>
+                <p className="text-xs text-slate-500">
+                  Anotaciones pedagógicas registradas por tu docente de Tecnología e Informática.
+                </p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed min-h-[96px]">
+                  {progress.teacherObservation ? (
+                    <p className="whitespace-pre-line">{progress.teacherObservation}</p>
+                  ) : (
+                    <p className="text-slate-500 italic">
+                      Sin observaciones registradas aún por el docente.
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-slate-500">
+                  Opcional: escribe aquí una anotación antes de imprimir.
+                </p>
+                <textarea
+                  rows={4}
+                  value={observationDraft}
+                  onChange={(e) => setObservationDraft(e.target.value)}
+                  placeholder="Ej. Excelente participación en el laboratorio de palancas y engranajes..."
+                  className="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#0B6E3D]"
+                />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-emerald-700 font-semibold">
+                    {observationSaved ? 'Observación guardada' : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveObs}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B6E3D] text-white text-xs font-bold hover:bg-[#074D2A] cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Guardar observación
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
@@ -942,14 +973,20 @@ export function MyProgressView({
         </div>
 
         {/* Student Identification */}
-        <div className="grid grid-cols-3 gap-4 bg-[#FDFCE6] border border-[#0B6E3D]/25 rounded-xl p-4 text-xs print-break-avoid">
+        <div className="grid grid-cols-4 gap-4 bg-[#FDFCE6] border border-[#0B6E3D]/25 rounded-xl p-4 text-xs print-break-avoid">
           <div>
             <span className="text-slate-500 block">Nombre del estudiante</span>
             <strong className="text-sm text-slate-900">{studentName}</strong>
           </div>
           <div>
-            <span className="text-slate-500 block">Grado</span>
-            <strong className="text-sm text-slate-900">{studentGrade}</strong>
+            <span className="text-slate-500 block">Grado y Grupo</span>
+            <strong className="text-sm text-slate-900">
+              {studentGrade} · Grupo {studentGroup}
+            </strong>
+          </div>
+          <div>
+            <span className="text-slate-500 block">Código</span>
+            <strong className="text-sm font-mono text-slate-900">{studentCode}</strong>
           </div>
           <div>
             <span className="text-slate-500 block">Fecha de ingreso</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Lock, ArrowRight, RotateCcw, XCircle } from 'lucide-react';
 import { CHALLENGE_LEVELS } from '../../data/challengesData';
+import { QuestionAnswerDetail } from '../../types/app';
 import { MechanismIllustration } from '../common/MechanismIllustration';
 
 interface ChallengesViewProps {
@@ -11,6 +12,7 @@ interface ChallengesViewProps {
     type: 'reto';
     totalQuestions: number;
     correctAnswers: number;
+    questionDetails?: QuestionAnswerDetail[];
   }) => void;
 }
 
@@ -23,6 +25,7 @@ export function ChallengesView({
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState<number>(0);
+  const [answerDetails, setAnswerDetails] = useState<QuestionAnswerDetail[]>([]);
   const [levelFinished, setLevelFinished] = useState<boolean>(false);
 
   const level = CHALLENGE_LEVELS.find((l) => l.id === selectedLevelId) ?? CHALLENGE_LEVELS[0];
@@ -39,15 +42,28 @@ export function ChallengesView({
     setQuestionIndex(0);
     setSelectedOption(null);
     setCorrectCount(0);
+    setAnswerDetails([]);
     setLevelFinished(false);
   };
 
   const handlePickOption = (idx: number) => {
     if (selectedOption !== null) return;
     setSelectedOption(idx);
-    if (idx === currentQ.correctIndex) {
+    const isCorrect = idx === currentQ.correctIndex;
+    if (isCorrect) {
       setCorrectCount((c) => c + 1);
     }
+    setAnswerDetails((prev) => [
+      ...prev,
+      {
+        questionId: currentQ.id,
+        prompt: currentQ.prompt,
+        topic: `Reto Nivel ${level.id}`,
+        selectedText: currentQ.options[idx] ?? 'Sin responder',
+        correctText: currentQ.options[currentQ.correctIndex] ?? '',
+        isCorrect,
+      },
+    ]);
   };
 
   const handleNextQuestion = () => {
@@ -60,6 +76,7 @@ export function ChallengesView({
         type: 'reto',
         totalQuestions: level.questions.length,
         correctAnswers: correctCount,
+        questionDetails: answerDetails,
       });
       const passed = correctCount >= 3;
       if (passed) {
@@ -73,6 +90,7 @@ export function ChallengesView({
     setQuestionIndex(0);
     setSelectedOption(null);
     setCorrectCount(0);
+    setAnswerDetails([]);
     setLevelFinished(false);
   };
 

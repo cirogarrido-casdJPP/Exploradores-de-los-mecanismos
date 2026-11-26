@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { buildRandomizedExam } from '../../data/evaluationBank';
 import { MODULES_DATA } from '../../data/modulesData';
-import { EvaluationAttempt, MechanismId, QuizQuestion } from '../../types/app';
+import { EvaluationAttempt, MechanismId, QuestionAnswerDetail, QuizQuestion } from '../../types/app';
 
 interface FinalEvaluationViewProps {
   studentName: string;
@@ -48,13 +48,28 @@ export function FinalEvaluationView({
       engranajes: { correct: 0, total: 0 },
     };
 
+    const questionDetails: QuestionAnswerDetail[] = [];
     let score = 0;
     for (const q of examQuestions) {
       breakdown[q.moduleId].total += 1;
-      if (currentAnswers[q.id] === q.correctIndex) {
+      const pickedIdx = currentAnswers[q.id];
+      const isCorrect = pickedIdx === q.correctIndex;
+      if (isCorrect) {
         score += 1;
         breakdown[q.moduleId].correct += 1;
       }
+      const modTitle = MODULES_DATA.find((m) => m.id === q.moduleId)?.shortTitle ?? q.moduleId;
+      questionDetails.push({
+        questionId: q.id,
+        prompt: q.prompt,
+        topic: modTitle,
+        selectedText:
+          pickedIdx !== undefined && q.options[pickedIdx]
+            ? q.options[pickedIdx]
+            : 'Sin responder',
+        correctText: q.options[q.correctIndex],
+        isCorrect,
+      });
     }
 
     const percentage = Math.round((score / examQuestions.length) * 100);
@@ -64,6 +79,7 @@ export function FinalEvaluationView({
       total: examQuestions.length,
       percentage,
       moduleBreakdown: breakdown,
+      questionDetails,
     };
 
     setCurrentResult(attempt);

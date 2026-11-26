@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { AppSection, MechanismId } from './types/app';
+import { useCallback, useState } from 'react';
+import { AppSection, AuthSession, ExplorerProgress, MechanismId } from './types/app';
+import { GameSaveState } from './types/game';
 import { useExplorerProgress } from './hooks/useExplorerProgress';
+import { logoutSession } from './services/platformApi';
 import { WelcomeScreen } from './components/views/WelcomeScreen';
 import { TopNav } from './components/views/TopNav';
 import { DashboardHub } from './components/views/DashboardHub';
@@ -11,13 +13,15 @@ import { GamesView } from './components/views/GamesView';
 import { FinalEvaluationView } from './components/views/FinalEvaluationView';
 import { MyProgressView } from './components/views/MyProgressView';
 import { MechanicValleyView } from './components/views/MechanicValleyView';
+import { TeacherDashboardView } from './components/views/TeacherDashboardView';
 
 export default function App() {
   const {
     progress,
     overallCompletionPercent,
+    hydrateFromServer,
+    clearProgress,
     setProfile,
-    setTeacherObservation,
     completePractice,
     completeModule,
     recordAssessmentResult,
@@ -26,19 +30,43 @@ export default function App() {
     completeChallengeLevel,
     recordGameWin,
     recordEvaluation,
-    resetAllProgress,
   } = useExplorerProgress();
 
-  const [section, setSection] = useState<AppSection>(() =>
-    progress.profile ? 'panel' : 'inicio'
-  );
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [serverGameSave, setServerGameSave] = useState<GameSaveState | null>(null);
+  const [section, setSection] = useState<AppSection>('panel');
   const [activeModuleId, setActiveModuleId] = useState<MechanismId>('introduccion');
 
-  const handleStartFromWelcome = (name: string, grade: string, enrolledDate: string) => {
-    setProfile(name, grade, enrolledDate);
+  const handleStudentAuthenticated = useCallback(
+    (payload: {
+      session: AuthSession;
+      progress: ExplorerProgress;
+      gameSave: GameSaveState;
+    }) => {
+      hydrateFromServer(payload.progress);
+      setServerGameSave(payload.gameSave);
+      setSession(payload.session);
+      setSection('panel');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [hydrateFromServer]
+  );
+
+  const handleTeacherAuthenticated = useCallback((payload: { session: AuthSession }) => {
+    clearProgress();
+    setServerGameSave(null);
+    setSession(payload.session);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [clearProgress]);
+
+  const handleLogout = useCallback(() => {
+    void logoutSession();
+    clearProgress();
+    setServerGameSave(null);
+    setSession(null);
     setSection('panel');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [clearProgress]);
 
   const handleNavigate = (next: AppSection) => {
     setSection(next);
@@ -51,21 +79,28 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (section === 'inicio') {
+  // 1. Unauthenticated: Unified CASD Access Portal (Student vs Teacher)
+  if (!session) {
     return (
       <WelcomeScreen
-        existingProfile={progress.profile}
-        completedCount={progress.completedModules.length}
-        xp={progress.xp}
-        onStart={handleStartFromWelcome}
+        onStudentAuthenticated={handleStudentAuthenticated}
+        onTeacherAuthenticated={handleTeacherAuthenticated}
       />
     );
   }
 
+  // 2. Exclusive Teacher Administrative Environment (never accessible by students)
+  if (session.role === 'teacher') {
+    return <TeacherDashboardView session={session} onLogout={handleLogout} />;
+  }
+
+  // 3. Exclusive Student Personal Environment
   if (section === 'videojuego') {
     return (
       <MechanicValleyView
-        studentName={progress.profile?.name ?? 'Explorador CASD'}
+        studentName={progress.profile?.name ?? session.displayName}
+        initialGameSave={serverGameSave}
+        onGameSaveChanged={setServerGameSave}
         onExitGame={() => handleNavigate('panel')}
         onRecordGameActivity={recordGameActivityResult}
       />
@@ -74,7 +109,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F7FAF8] flex flex-col">
-      <TopNav activeSection={section} onNavigate={handleNavigate} />
+      <TopNav
+        activeSection={section}
+        studentName={progress.profile?.name ?? session.displayName}
+        studentCode={progress.profile?.studentCode}
+        onNavigate={handleNavigate}
+        onLogout={handleLogout}
+      />
 
       <main className="flex-1">
         {section === 'panel' && (
@@ -83,7 +124,7 @@ export default function App() {
             overallCompletionPercent={overallCompletionPercent}
             onSelectModule={handleSelectModule}
             onNavigate={handleNavigate}
-            onEditProfile={() => handleNavigate('inicio')}
+            onLogout={handleLogout}
           />
         )}
 
@@ -124,7 +165,7 @@ export default function App() {
 
         {section === 'evaluacion' && (
           <FinalEvaluationView
-            studentName={progress.profile?.name ?? 'Explorador CASD'}
+            studentName={progress.profile?.name ?? session.displayName}
             lastEvaluation={progress.lastEvaluation}
             onSaveAttempt={recordEvaluation}
             onGoToModule={handleSelectModule}
@@ -137,7 +178,7 @@ export default function App() {
             progress={progress}
             overallCompletionPercent={overallCompletionPercent}
             onUpdateProfile={setProfile}
-            onSaveObservation={setTeacherObservation}
+            readOnlyObservation={true}
             onNavigate={handleNavigate}
             onSelectModule={handleSelectModule}
           />
@@ -162,13 +203,10 @@ export default function App() {
           </div>
           <button
             type="button"
-            onClick={() => {
-              resetAllProgress();
-              setSection('inicio');
-            }}
-            className="text-slate-500 hover:text-[#DC2626] font-semibold transition-colors cursor-pointer"
+            onClick={handleLogout}
+            className="text-slate-600 hover:text-[#DC2626] font-semibold transition-colors cursor-pointer"
           >
-            Reiniciar progreso guardado
+            Cerrar sesión estudiantil
           </button>
         </div>
       </footer>

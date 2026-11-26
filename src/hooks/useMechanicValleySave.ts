@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getInMemoryAuthToken, syncStudentGameSave } from '../services/platformApi';
 import {
   CharacterConfig,
   Direction,
@@ -9,8 +10,6 @@ import {
   MissionId,
   ZoneId,
 } from '../types/game';
-
-const GAME_STORAGE_KEY = 'casd_mechanic_valley_v1';
 
 export function xpForNextLevel(level: number): number {
   return level * 120;
@@ -74,48 +73,51 @@ const DEFAULT_SAVE: GameSaveState = {
   lastSavedAt: new Date().toISOString(),
 };
 
-function loadInitialGameSave(): GameSaveState {
-  try {
-    const raw = window.localStorage.getItem(GAME_STORAGE_KEY);
-    if (!raw) return DEFAULT_SAVE;
-    const parsed = JSON.parse(raw) as Partial<GameSaveState>;
-    return {
-      ...DEFAULT_SAVE,
-      ...parsed,
-      location: parsed.location ?? DEFAULT_SAVE.location,
-      inventory: Array.isArray(parsed.inventory) ? parsed.inventory : DEFAULT_SAVE.inventory,
-      collectedObjectIds: Array.isArray(parsed.collectedObjectIds)
-        ? parsed.collectedObjectIds
-        : [],
-      discoveredZones: Array.isArray(parsed.discoveredZones)
-        ? parsed.discoveredZones
-        : ['plaza'],
-      talkedNpcIds: Array.isArray(parsed.talkedNpcIds) ? parsed.talkedNpcIds : [],
-      openedDoorIds: Array.isArray(parsed.openedDoorIds) ? parsed.openedDoorIds : [],
-      completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [],
-      completedConstructions: Array.isArray(parsed.completedConstructions)
-        ? parsed.completedConstructions
-        : [],
-      completedMinigames: Array.isArray(parsed.completedMinigames)
-        ? parsed.completedMinigames
-        : [],
-      earnedGameBadges: Array.isArray(parsed.earnedGameBadges) ? parsed.earnedGameBadges : [],
-    };
-  } catch {
-    return DEFAULT_SAVE;
-  }
+function mergeSaveWithDefaults(parsed?: Partial<GameSaveState> | null): GameSaveState {
+  if (!parsed) return DEFAULT_SAVE;
+  return {
+    ...DEFAULT_SAVE,
+    ...parsed,
+    location: parsed.location ?? DEFAULT_SAVE.location,
+    inventory: Array.isArray(parsed.inventory) ? parsed.inventory : DEFAULT_SAVE.inventory,
+    collectedObjectIds: Array.isArray(parsed.collectedObjectIds)
+      ? parsed.collectedObjectIds
+      : [],
+    discoveredZones: Array.isArray(parsed.discoveredZones) ? parsed.discoveredZones : ['plaza'],
+    talkedNpcIds: Array.isArray(parsed.talkedNpcIds) ? parsed.talkedNpcIds : [],
+    openedDoorIds: Array.isArray(parsed.openedDoorIds) ? parsed.openedDoorIds : [],
+    completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [],
+    completedConstructions: Array.isArray(parsed.completedConstructions)
+      ? parsed.completedConstructions
+      : [],
+    completedMinigames: Array.isArray(parsed.completedMinigames) ? parsed.completedMinigames : [],
+    earnedGameBadges: Array.isArray(parsed.earnedGameBadges) ? parsed.earnedGameBadges : [],
+  };
 }
 
-export function useMechanicValleySave() {
-  const [save, setSave] = useState<GameSaveState>(loadInitialGameSave);
+export function useMechanicValleySave(
+  initialServerSave?: GameSaveState | null,
+  onSaveChanged?: (nextSave: GameSaveState) => void
+) {
+  const [save, setSave] = useState<GameSaveState>(() => mergeSaveWithDefaults(initialServerSave));
+  const syncTimerRef = useRef<number | null>(null);
+  const firstMountRef = useRef(true);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(save));
-    } catch {
-      // Ignore quota issues cleanly
+    if (firstMountRef.current) {
+      firstMountRef.current = false;
+      return;
     }
-  }, [save]);
+    onSaveChanged?.(save);
+    if (!getInMemoryAuthToken()) return;
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      void syncStudentGameSave(save).catch(() => {});
+    }, 650);
+    return () => {
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    };
+  }, [save, onSaveChanged]);
 
   const setCharacter = useCallback((character: CharacterConfig) => {
     setSave((prev) => ({

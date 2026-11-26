@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   ArrowRight,
   Award,
-  UserCog,
+  LogOut,
   Printer,
+  ScrollText,
+  User,
 } from 'lucide-react';
 import { AppSection, ExplorerProgress, MechanismId } from '../../types/app';
 import { MODULES_DATA } from '../../data/modulesData';
@@ -22,7 +24,7 @@ interface DashboardHubProps {
   overallCompletionPercent: number;
   onSelectModule: (id: MechanismId) => void;
   onNavigate: (section: AppSection) => void;
-  onEditProfile: () => void;
+  onLogout: () => void;
 }
 
 export function DashboardHub({
@@ -30,15 +32,17 @@ export function DashboardHub({
   overallCompletionPercent,
   onSelectModule,
   onNavigate,
-  onEditProfile,
+  onLogout,
 }: DashboardHubProps) {
   const rank = getStudentRank(progress.xp);
   const studentName = progress.profile?.name ?? 'Explorador CASD';
   const studentGrade = progress.profile?.grade ?? 'Tecnología e Informática';
+  const studentGroup = progress.profile?.group ?? '1';
+  const studentCode = progress.profile?.studentCode;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-      {/* Student Profile & Gamification Header Strip */}
+      {/* Student Personal Profile & Gamification Header Strip */}
       <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
@@ -54,6 +58,14 @@ export function DashboardHub({
                 <span aria-hidden="true">·</span>
                 <span>{studentGrade}</span>
                 <span aria-hidden="true">·</span>
+                <span>Grupo {studentGroup}</span>
+                {studentCode && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono font-bold text-[#0B6E3D]">Código: {studentCode}</span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
                 <span className="text-[#0B6E3D] font-semibold">{rank.title}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
@@ -64,13 +76,13 @@ export function DashboardHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="bg-[#FDFCE6] border border-[#0B6E3D]/20 rounded-xl px-4 py-3 min-w-[130px]">
+            <div className="bg-[#FDFCE6] border border-[#0B6E3D]/20 rounded-xl px-4 py-3 min-w-[125px]">
               <span className="text-xs text-slate-600 block">Puntos totales</span>
               <span className="font-mono tabular-nums text-xl font-bold text-[#0B6E3D]">
                 {progress.xp} XP
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 min-w-[130px]">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 min-w-[125px]">
               <span className="text-xs text-slate-500 block">Insignias ganadas</span>
               <span className="font-mono tabular-nums text-xl font-bold text-[#D97706]">
                 {progress.earnedBadges.length} / {BADGES.length}
@@ -82,15 +94,15 @@ export function DashboardHub({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B6E3D] text-white text-xs font-bold hover:bg-[#074D2A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Printer className="w-4 h-4" />
-              Mi progreso / Imprimir
+              Mis resultados / Imprimir
             </button>
             <button
               type="button"
-              onClick={onEditProfile}
+              onClick={onLogout}
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <UserCog className="w-4 h-4" />
-              Cambiar estudiante
+              <LogOut className="w-4 h-4" />
+              Cerrar sesión
             </button>
           </div>
         </div>
@@ -98,7 +110,7 @@ export function DashboardHub({
         {/* Global Progress Bar */}
         <div className="mt-6 pt-5 border-t border-slate-100">
           <div className="flex items-center justify-between text-xs font-semibold mb-2">
-            <span className="text-slate-700">Progreso general del explorador</span>
+            <span className="text-slate-700">Progreso personal del explorador</span>
             <span className="font-mono tabular-nums text-[#0B6E3D]">
               {overallCompletionPercent}% completado
             </span>
@@ -113,8 +125,44 @@ export function DashboardHub({
             <span>Módulos: {progress.completedModules.length}/8</span>
             <span>Experimentos Lab: {progress.completedExperiments.length}/4</span>
             <span>Retos superados: {progress.completedChallenges.length}/4</span>
+            <span>Misiones valle: {progress.gameCompletedMissions.length}/8</span>
             <span>Mejor evaluación: {progress.bestEvaluationPercentage}%</span>
           </div>
+        </div>
+      </section>
+
+      {/* Personal Student Panel Quick Links (All 8 Personal Areas) */}
+      <section aria-labelledby="panel-personal-heading" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="panel-personal-heading" className="text-lg font-bold text-slate-900">
+            Mi Panel Personal
+          </h2>
+          <span className="text-xs text-slate-500">Acceso directo a tus actividades y resultados</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+          {[
+            { label: 'Mi perfil', section: 'mi-progreso' as AppSection, icon: User },
+            { label: 'Módulos', section: 'modulos' as AppSection, icon: BookOpen },
+            { label: 'Laboratorio', section: 'laboratorio' as AppSection, icon: FlaskConical },
+            { label: 'Mechanic Valley', section: 'videojuego' as AppSection, icon: Gamepad2 },
+            { label: 'Misiones', section: 'videojuego' as AppSection, icon: ScrollText },
+            { label: 'Evaluaciones', section: 'evaluacion' as AppSection, icon: ClipboardCheck },
+            { label: 'Mis resultados', section: 'mi-progreso' as AppSection, icon: Printer },
+            { label: 'Medallas', section: 'mi-progreso' as AppSection, icon: Award },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onNavigate(item.section)}
+                className="bg-white border border-slate-200 hover:border-[#0B6E3D] hover:bg-emerald-50/40 rounded-xl p-3 flex flex-col items-center text-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Icon className="w-5 h-5 text-[#0B6E3D]" />
+                <span className="text-xs font-bold text-slate-800">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -122,14 +170,14 @@ export function DashboardHub({
       <section className="bg-[#074D2A] text-white border border-[#0B6E3D] rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-bold text-[#FDE047] tracking-wide">
-            Videojuego Educativo 2D · Mundo Explorable Top-Down
+            Videojuego Educativo 2D · Misiones y Taller de Construcción
           </p>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#FDFCE6]">
             MECHANIC VALLEY: LA AVENTURA DE LOS MECANISMOS
           </h2>
           <p className="text-sm text-emerald-100 leading-relaxed">
-            Personaliza tu explorador en pixel art, recorre las 8 zonas del valle, entra a talleres,
-            minas y fábricas, conversa con los habitantes y recolecta piezas mecánicas reales.
+            Personaliza tu explorador en pixel art, completa las 8 misiones educativas del valle,
+            construye máquinas en el Taller y supera los 7 minijuegos mecánicos.
           </p>
         </div>
 

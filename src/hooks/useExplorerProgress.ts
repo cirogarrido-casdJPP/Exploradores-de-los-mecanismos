@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import {
+  getInMemoryAuthToken,
+  syncStudentAction,
+  syncStudentEvaluation,
+  syncStudentGameActivity,
+  syncStudentProfileUpdate,
+} from '../services/platformApi';
 import {
   EvaluationAttempt,
   EvaluationHistoryRecord,
   ExplorerProgress,
   GameActivityResult,
   MechanismId,
+  QuestionAnswerDetail,
   StudentProfile,
 } from '../types/app';
-
-const STORAGE_KEY = 'casd_exploradores_mecanismos_v1';
 
 const INITIAL_PROGRESS: ExplorerProgress = {
   profile: null,
@@ -43,108 +49,83 @@ function getTodayDateInput(): string {
   return `${y}-${m}-${d}`;
 }
 
-function readInitialState(): ExplorerProgress {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<ExplorerProgress>;
-
-    let profile = parsed.profile ?? null;
-    if (profile && !profile.enrolledDate) {
-      profile = {
-        ...profile,
-        enrolledDate: profile.startedAt ? profile.startedAt.slice(0, 10) : getTodayDateInput(),
-      };
-    }
-
-    let evaluationHistory = Array.isArray(parsed.evaluationHistory)
-      ? parsed.evaluationHistory
-      : [];
-
-    // Migrate legacy single lastEvaluation into evaluationHistory if history is empty
-    if (evaluationHistory.length === 0 && parsed.lastEvaluation) {
-      const legacy = parsed.lastEvaluation;
-      evaluationHistory = [
-        {
-          id: `eval-legacy-${legacy.date}`,
-          name: 'Evaluación Final Integrada',
-          type: 'final',
-          date: legacy.date,
-          totalQuestions: legacy.total,
-          correctAnswers: legacy.score,
-          incorrectAnswers: Math.max(0, legacy.total - legacy.score),
-          gradeScore: calculateAcademicGrade(legacy.percentage),
-          percentage: legacy.percentage,
-          moduleBreakdown: legacy.moduleBreakdown,
-        },
-      ];
-    }
-
-    return {
-      ...INITIAL_PROGRESS,
-      ...parsed,
-      profile,
-      completedModules: Array.isArray(parsed.completedModules) ? parsed.completedModules : [],
-      completedPractice: Array.isArray(parsed.completedPractice) ? parsed.completedPractice : [],
-      completedExperiments: Array.isArray(parsed.completedExperiments) ? parsed.completedExperiments : [],
-      completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : [],
-      playedGames: Array.isArray(parsed.playedGames) ? parsed.playedGames : [],
-      earnedBadges: Array.isArray(parsed.earnedBadges) ? parsed.earnedBadges : [],
-      evaluationHistory,
-      teacherObservation: typeof parsed.teacherObservation === 'string' ? parsed.teacherObservation : '',
-      gameActivityResults: Array.isArray(parsed.gameActivityResults)
-        ? parsed.gameActivityResults
-        : [],
-      gameCompletedMissions: Array.isArray(parsed.gameCompletedMissions)
-        ? parsed.gameCompletedMissions
-        : [],
-      gameCompletedConstructions: Array.isArray(parsed.gameCompletedConstructions)
-        ? parsed.gameCompletedConstructions
-        : [],
-      gameCompletedMinigames: Array.isArray(parsed.gameCompletedMinigames)
-        ? parsed.gameCompletedMinigames
-        : [],
-      gameEarnedBadges: Array.isArray(parsed.gameEarnedBadges) ? parsed.gameEarnedBadges : [],
-    };
-  } catch {
-    return INITIAL_PROGRESS;
-  }
-}
-
 export function useExplorerProgress() {
-  const [progress, setProgress] = useState<ExplorerProgress>(readInitialState);
+  const [progress, setProgress] = useState<ExplorerProgress>(INITIAL_PROGRESS);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch {
-      // Ignore quota errors cleanly
-    }
-  }, [progress]);
-
-  const setProfile = useCallback((name: string, grade: string, enrolledDate?: string) => {
-    const cleanName = name.trim();
-    const today = getTodayDateInput();
-    setProgress((prev) => {
-      const profile: StudentProfile = {
-        name: cleanName || 'Explorador CASD',
-        grade,
-        enrolledDate: enrolledDate || prev.profile?.enrolledDate || today,
-        startedAt: prev.profile?.startedAt || new Date().toISOString(),
-      };
-      return {
-        ...prev,
-        profile,
-      };
+  const hydrateFromServer = useCallback((serverProgress: ExplorerProgress) => {
+    setProgress({
+      ...INITIAL_PROGRESS,
+      ...serverProgress,
+      completedModules: Array.isArray(serverProgress.completedModules)
+        ? serverProgress.completedModules
+        : [],
+      completedPractice: Array.isArray(serverProgress.completedPractice)
+        ? serverProgress.completedPractice
+        : [],
+      completedExperiments: Array.isArray(serverProgress.completedExperiments)
+        ? serverProgress.completedExperiments
+        : [],
+      completedChallenges: Array.isArray(serverProgress.completedChallenges)
+        ? serverProgress.completedChallenges
+        : [],
+      playedGames: Array.isArray(serverProgress.playedGames) ? serverProgress.playedGames : [],
+      earnedBadges: Array.isArray(serverProgress.earnedBadges) ? serverProgress.earnedBadges : [],
+      evaluationHistory: Array.isArray(serverProgress.evaluationHistory)
+        ? serverProgress.evaluationHistory
+        : [],
+      gameActivityResults: Array.isArray(serverProgress.gameActivityResults)
+        ? serverProgress.gameActivityResults
+        : [],
+      gameCompletedMissions: Array.isArray(serverProgress.gameCompletedMissions)
+        ? serverProgress.gameCompletedMissions
+        : [],
+      gameCompletedConstructions: Array.isArray(serverProgress.gameCompletedConstructions)
+        ? serverProgress.gameCompletedConstructions
+        : [],
+      gameCompletedMinigames: Array.isArray(serverProgress.gameCompletedMinigames)
+        ? serverProgress.gameCompletedMinigames
+        : [],
+      gameEarnedBadges: Array.isArray(serverProgress.gameEarnedBadges)
+        ? serverProgress.gameEarnedBadges
+        : [],
     });
   }, []);
 
-  const setTeacherObservation = useCallback((observation: string) => {
-    setProgress((prev) => ({
-      ...prev,
-      teacherObservation: observation,
-    }));
+  const clearProgress = useCallback(() => {
+    setProgress(INITIAL_PROGRESS);
   }, []);
+
+  const setProfile = useCallback(
+    (name: string, grade: string, enrolledDate?: string, group?: string) => {
+      const cleanName = name.trim();
+      const today = getTodayDateInput();
+      setProgress((prev) => {
+        const nextGroup = group || prev.profile?.group || '1';
+        const profile: StudentProfile = {
+          id: prev.profile?.id,
+          name: cleanName || 'Explorador CASD',
+          grade,
+          group: nextGroup,
+          studentCode: prev.profile?.studentCode,
+          status: prev.profile?.status ?? 'activo',
+          enrolledDate: enrolledDate || prev.profile?.enrolledDate || today,
+          startedAt: prev.profile?.startedAt || new Date().toISOString(),
+        };
+        if (getInMemoryAuthToken()) {
+          void syncStudentProfileUpdate({
+            fullName: profile.name,
+            grade: profile.grade,
+            group: nextGroup,
+          }).catch(() => {});
+        }
+        return {
+          ...prev,
+          profile,
+        };
+      });
+    },
+    []
+  );
 
   const completePractice = useCallback((moduleId: MechanismId) => {
     setProgress((prev) => {
@@ -155,6 +136,13 @@ export function useExplorerProgress() {
         completedPractice: [...prev.completedPractice, moduleId],
       };
     });
+    if (getInMemoryAuthToken()) {
+      void syncStudentAction({ actionType: 'practice', moduleId })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const completeModule = useCallback((moduleId: MechanismId) => {
@@ -172,6 +160,13 @@ export function useExplorerProgress() {
         earnedBadges: nextBadges,
       };
     });
+    if (getInMemoryAuthToken()) {
+      void syncStudentAction({ actionType: 'module', moduleId })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const recordAssessmentResult = useCallback(
@@ -182,6 +177,7 @@ export function useExplorerProgress() {
       totalQuestions: number;
       correctAnswers: number;
       moduleBreakdown?: Record<MechanismId, { correct: number; total: number }>;
+      questionDetails?: QuestionAnswerDetail[];
     }) => {
       const percentage =
         entry.totalQuestions > 0
@@ -199,12 +195,21 @@ export function useExplorerProgress() {
         gradeScore: calculateAcademicGrade(percentage),
         percentage,
         moduleBreakdown: entry.moduleBreakdown,
+        questionDetails: entry.questionDetails,
       };
 
       setProgress((prev) => ({
         ...prev,
         evaluationHistory: [record, ...prev.evaluationHistory],
       }));
+
+      if (getInMemoryAuthToken()) {
+        void syncStudentEvaluation(entry)
+          .then((srv) => {
+            if (srv) setProgress(srv);
+          })
+          .catch(() => {});
+      }
     },
     []
   );
@@ -225,6 +230,13 @@ export function useExplorerProgress() {
         earnedBadges: nextBadges,
       };
     });
+    if (getInMemoryAuthToken()) {
+      void syncStudentAction({ actionType: 'experiment', experimentId, badgeId })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const completeChallengeLevel = useCallback((levelId: number, xpReward: number, medalId: string) => {
@@ -241,6 +253,13 @@ export function useExplorerProgress() {
         earnedBadges: nextBadges,
       };
     });
+    if (getInMemoryAuthToken()) {
+      void syncStudentAction({ actionType: 'challenge', levelId, xpReward, medalId })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const recordGameWin = useCallback((gameId: string, xpBonus = 50) => {
@@ -259,6 +278,13 @@ export function useExplorerProgress() {
         earnedBadges: nextBadges,
       };
     });
+    if (getInMemoryAuthToken()) {
+      void syncStudentAction({ actionType: 'gameWin', gameId, xpBonus })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const recordEvaluation = useCallback((attempt: EvaluationAttempt) => {
@@ -273,6 +299,7 @@ export function useExplorerProgress() {
       gradeScore: calculateAcademicGrade(attempt.percentage),
       percentage: attempt.percentage,
       moduleBreakdown: attempt.moduleBreakdown,
+      questionDetails: attempt.questionDetails,
     };
 
     setProgress((prev) => {
@@ -296,6 +323,21 @@ export function useExplorerProgress() {
         evaluationHistory: [historyRecord, ...prev.evaluationHistory],
       };
     });
+
+    if (getInMemoryAuthToken()) {
+      void syncStudentEvaluation({
+        name: 'Evaluación Final Integrada',
+        type: 'final',
+        totalQuestions: attempt.total,
+        correctAnswers: attempt.score,
+        moduleBreakdown: attempt.moduleBreakdown,
+        questionDetails: attempt.questionDetails,
+      })
+        .then((srv) => {
+          if (srv) setProgress(srv);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const recordGameActivityResult = useCallback(
@@ -360,18 +402,17 @@ export function useExplorerProgress() {
           gameEarnedBadges: nextGameBadges,
         };
       });
+
+      if (getInMemoryAuthToken()) {
+        void syncStudentGameActivity(entry)
+          .then((res) => {
+            if (res?.progress) setProgress(res.progress);
+          })
+          .catch(() => {});
+      }
     },
     []
   );
-
-  const resetAllProgress = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
-    setProgress(INITIAL_PROGRESS);
-  }, []);
 
   const overallCompletionPercent = Math.min(
     100,
@@ -386,8 +427,9 @@ export function useExplorerProgress() {
   return {
     progress,
     overallCompletionPercent,
+    hydrateFromServer,
+    clearProgress,
     setProfile,
-    setTeacherObservation,
     completePractice,
     completeModule,
     recordAssessmentResult,
@@ -396,6 +438,5 @@ export function useExplorerProgress() {
     completeChallengeLevel,
     recordGameWin,
     recordEvaluation,
-    resetAllProgress,
   };
 }

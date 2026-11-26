@@ -37,6 +37,7 @@ import { computeLevelFromXp, useMechanicValleySave } from '../../hooks/useMechan
 import {
   CharacterConfig,
   DoorPortal,
+  GameSaveState,
   MapId,
   MinigameId,
   MissionId,
@@ -57,6 +58,8 @@ import { WorkshopBuilderModal } from '../game/WorkshopBuilderModal';
 
 interface MechanicValleyViewProps {
   studentName: string;
+  initialGameSave?: GameSaveState | null;
+  onGameSaveChanged?: (nextSave: GameSaveState) => void;
   onExitGame: () => void;
   onRecordGameActivity: (entry: {
     activityKey: string;
@@ -105,6 +108,8 @@ function NpcPortraitCanvas({ npc }: { npc: WorldNpc }) {
 
 export function MechanicValleyView({
   studentName,
+  initialGameSave,
+  onGameSaveChanged,
   onExitGame,
   onRecordGameActivity,
 }: MechanicValleyViewProps) {
@@ -123,7 +128,7 @@ export function MechanicValleyView({
     completeConstructionReward,
     completeMinigameReward,
     resetGameSave,
-  } = useMechanicValleySave();
+  } = useMechanicValleySave(initialGameSave, onGameSaveChanged);
 
   const [inCharacterCreator, setInCharacterCreator] = useState<boolean>(!save.character);
   const [paused, setPaused] = useState(false);
@@ -1066,7 +1071,7 @@ export function MechanicValleyView({
             <div className="bg-[#FDFCE6] border-4 border-[#92400E] rounded-2xl max-w-md w-full p-6 space-y-4 text-center">
               <h2 className="text-2xl font-extrabold text-[#074D2A]">Juego en Pausa</h2>
               <p className="text-xs text-slate-600">
-                Tu progreso se guarda automáticamente en el navegador ({save.discoveredZones.length}/8
+                Tu progreso se guarda automáticamente en tu cuenta CASD ({save.discoveredZones.length}/8
                 zonas · Nv. {levelInfo.level} · {save.coins} monedas).
               </p>
 
@@ -1084,7 +1089,7 @@ export function MechanicValleyView({
                   type="button"
                   onClick={() => {
                     saveLocation(livePos.mapId, livePos.x, livePos.y, save.location.direction);
-                    showToast('¡Partida guardada correctamente en localStorage!');
+                    showToast('¡Partida guardada en tu perfil estudiantil!');
                     setPaused(false);
                   }}
                   className="w-full py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 flex items-center justify-center gap-2 cursor-pointer"

@@ -19,9 +19,16 @@ export type MechanismId =
   | 'ruedas-ejes'
   | 'engranajes';
 
+export type UserRole = 'student' | 'teacher';
+export type AccountStatus = 'activo' | 'inactivo';
+
 export interface StudentProfile {
+  id?: string;
   name: string;
   grade: string;
+  group?: string;
+  studentCode?: string;
+  status?: AccountStatus;
   enrolledDate: string;
   startedAt: string;
 }
@@ -115,12 +122,32 @@ export interface LabTrial {
   resultValue: string;
 }
 
+export interface QuestionAnswerDetail {
+  questionId: string;
+  prompt: string;
+  topic: string;
+  selectedText: string;
+  correctText: string;
+  isCorrect: boolean;
+}
+
+export interface AdminCorrectionInfo {
+  teacherName: string;
+  previousGrade: number;
+  newGrade: number;
+  previousPercentage: number;
+  newPercentage: number;
+  reason: string;
+  correctedAt: string;
+}
+
 export interface EvaluationAttempt {
   date: string;
   score: number;
   total: number;
   percentage: number;
   moduleBreakdown: Record<MechanismId, { correct: number; total: number }>;
+  questionDetails?: QuestionAnswerDetail[];
 }
 
 export interface EvaluationHistoryRecord {
@@ -135,6 +162,8 @@ export interface EvaluationHistoryRecord {
   gradeScore: number; // Escala 1.0 a 5.0
   percentage: number;
   moduleBreakdown?: Record<MechanismId, { correct: number; total: number }>;
+  questionDetails?: QuestionAnswerDetail[];
+  lastAdminCorrection?: AdminCorrectionInfo;
 }
 
 export interface GameActivityResult {
@@ -169,4 +198,49 @@ export interface ExplorerProgress {
   gameCompletedConstructions: string[];
   gameCompletedMinigames: string[];
   gameEarnedBadges: string[];
+}
+
+export interface AdminAuditLog {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  evaluationId: string;
+  evaluationName: string;
+  studentId: string;
+  studentName: string;
+  previousGrade: number;
+  newGrade: number;
+  previousPercentage: number;
+  newPercentage: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface TeacherStudentSummary {
+  id: string;
+  fullName: string;
+  grade: string;
+  group: string;
+  studentCode: string;
+  status: AccountStatus;
+  enrolledDate: string;
+  teacherObservation: string;
+  createdAt: string;
+  progress: ExplorerProgress;
+  gameLevel: number;
+  gameXp: number;
+  gameCoins: number;
+  gameMissionsCompleted: string[];
+  gameConstructionsCompleted: string[];
+  gameMinigamesCompleted: string[];
+  gameBadgesEarned: string[];
+}
+
+export interface AuthSession {
+  role: UserRole;
+  token: string;
+  userId: string;
+  displayName: string;
+  username?: string;
+  backend: 'express' | 'supabase';
 }
